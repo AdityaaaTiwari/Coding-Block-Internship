@@ -1,84 +1,46 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { useNavigate, Link } from "react-router-dom";
-import { loginUser } from "../../redux/features/auth/authSlice";
+import { useLocation, useNavigate, Link } from "react-router-dom";
+import { signedIn } from "../../redux/features/auth/authSlice";
+import { login } from "../../services/authService";
+import { errorMessage } from "../../services/api";
 
-const Login = () => {
+export default function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
-
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const result = await dispatch(loginUser(form));
-
-    if (loginUser.fulfilled.match(result)) {
-      navigate("/");
-    } else {
-      alert(result.payload || "Login Failed");
+  async function submit(event) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setError("");
+    setPending(true);
+    try {
+      const user = await login(fields);
+      dispatch(signedIn(user));
+      navigate(state?.from || (user.role === "customer" ? "/" : `/${user.role}`), { replace: true });
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setPending(false);
     }
-  };
+  }
 
-  return (
-    <section className="max-w-md mx-auto py-20 px-6">
-      <div className="bg-white shadow-lg rounded-2xl p-8">
-        <h1 className="text-3xl font-bold mb-6 text-center">
-          Login
-        </h1>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-lg p-3"
-          />
-
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={form.password}
-            onChange={handleChange}
-            required
-            className="w-full border rounded-lg p-3"
-          />
-
-          <button
-            type="submit"
-            className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700"
-          >
-            Login
-          </button>
-        </form>
-
-        <p className="text-center mt-6">
-          Don't have an account?{" "}
-          <Link
-            to="/register"
-            className="text-blue-600 font-semibold"
-          >
-            Register
-          </Link>
-        </p>
-      </div>
-    </section>
-  );
-};
-
-export default Login;
+  return <section className="mx-auto max-w-md px-6 py-20">
+    <div className="rounded-2xl bg-white p-8 shadow-lg">
+      <h1 className="mb-6 text-center text-3xl font-bold">Login</h1>
+      {state?.registered && <p role="status" className="mb-4 text-green-800">Account created. Sign in to continue.</p>}
+      <form onSubmit={submit} className="space-y-5">
+        <label className="block">Email<input type="email" name="email" autoComplete="email" maxLength={254} required className="w-full rounded-lg border p-3" /></label>
+        <label className="block">Password<input type="password" name="password" autoComplete="current-password" required className="w-full rounded-lg border p-3" /></label>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button type="submit" disabled={pending} className="w-full rounded-lg bg-blue-600 py-3 text-white hover:bg-blue-700 disabled:opacity-50">
+          {pending ? "Signing in…" : "Login"}
+        </button>
+      </form>
+      <p className="mt-6 text-center">Don’t have an account? <Link to="/register" state={{ from: state?.from }} className="font-semibold text-blue-600">Register</Link></p>
+    </div>
+  </section>;
+}

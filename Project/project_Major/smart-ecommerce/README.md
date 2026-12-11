@@ -1,260 +1,82 @@
-# 🛒 Smart Multi-Vendor Marketplace
+# Bazaar · Smart E-Commerce Marketplace
 
-A modern Full-Stack E-Commerce Marketplace where customers can browse products, manage their cart and wishlist, place orders, and sellers can manage products through a dedicated dashboard.
+Bazaar is a multi-vendor marketplace built with React, Vite, Tailwind CSS, Redux Toolkit, Express, and PostgreSQL.
 
----
+- Customers can register, browse and filter the catalog, save products, edit their profile name, check out, and review order history and details.
+- Sellers manage their own products, prices, inventory, and order-item fulfillment.
+- Administrators manage account access, products, categories, and fulfillment across the marketplace.
+- The cart stays in the current browser. Wishlists, inventory, and orders live in PostgreSQL.
+- Checkout uses cash on delivery. Shipping is ₹99 and is free on subtotals over ₹1,000. Newsletter signups are stored in PostgreSQL for export to a mailing service.
 
-## 🚀 Features
+## Local setup
 
-### 👤 User Features
-- User Registration & Login
-- JWT Authentication
-- Browse Products
-- Product Details Page
-- Add to Cart
-- Wishlist Management
-- Checkout
-- Order History
-- Responsive Design
+Use Node.js 24, npm, and PostgreSQL. Run the commands from the `smart-ecommerce` directory.
 
-### 🏪 Seller Features
-- Seller Dashboard
-- Add New Products
-- View Product List
-- Manage Product Inventory
-
-### ⚙️ System Features
-- RESTful API
-- PostgreSQL Database
-- Secure Password Hashing (bcrypt)
-- Protected Routes using JWT
-- Redux Toolkit for State Management
-- Responsive UI with Tailwind CSS
-
----
-
-# 🏗️ Project Architecture
-
-```
-                User
-                  │
-                  ▼
-        React + Redux Frontend
-                  │
-             Axios API Calls
-                  │
-                  ▼
-      Node.js + Express Backend
-                  │
-          Business Logic Layer
-                  │
-                  ▼
-          PostgreSQL Database
+```sh
+npm ci
+npm ci --prefix backend
 ```
 
-This project follows a **3-Tier Architecture**:
+Create an empty PostgreSQL database. Copy `backend/.env.example` to `backend/.env` and set its connection string and JWT secret. Generate a secret with:
 
-### 1️⃣ Presentation Layer
-- React
-- Vite
-- Tailwind CSS
-- Redux Toolkit
-
-### 2️⃣ Business Logic Layer
-- Node.js
-- Express.js
-
-### 3️⃣ Data Layer
-- PostgreSQL
-
----
-
-# 🛠 Tech Stack
-
-## Frontend
-- React
-- Vite
-- Redux Toolkit
-- React Router
-- Tailwind CSS
-- Axios
-
-## Backend
-- Node.js
-- Express.js
-
-## Database
-- PostgreSQL
-
-## Authentication
-- JWT
-- bcrypt
-
-## Tools
-- Git
-- GitHub
-- Postman
-- pgAdmin
-
----
-
-# 📂 Folder Structure
-
-```
-smart-ecommerce/
-│
-├── backend/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── config/
-│   └── server.js
-│
-├── src/
-│   ├── components/
-│   ├── pages/
-│   ├── redux/
-│   ├── services/
-│   └── App.jsx
-│
-├── public/
-└── package.json
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
----
+Then migrate and start the backend:
 
-# 🔐 Authentication Flow
-
-```
-User Login
-      │
-      ▼
-React Form
-      │
-Axios Request
-      │
-Express API
-      │
-JWT Generated
-      │
-Token Sent Back
-      │
-Protected Routes
+```sh
+npm run migrate
+npm start
 ```
 
----
+In another terminal, run `npm run dev`. Use the URL printed by Vite. Vite proxies requests under `/api` to the local Express server. The backend readiness endpoint is `GET /api/health`.
 
-# 🗄 Database
+The migration initializes the marketplace schema and starter categories. Register the first administrator through the normal registration form, then promote that exact email using a trusted PostgreSQL console:
 
-The application uses **PostgreSQL** for persistent data storage.
-
-### Main Tables
-
-- Users
-- Products
-- Orders
-- Order Items
-
----
-
-# 📸 Screenshots
-
-Add screenshots here.
-
-Example:
-
-```
-screenshots/
-│
-├── home.png
-├── products.png
-├── cart.png
-├── wishlist.png
-├── seller-dashboard.png
-└── login.png
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'your-admin@example.com' AND active;
 ```
 
----
+Log in as this administrator and use **Admin → Users** to grant seller access. Add products through the seller dashboard. For a database created manually under the old version, take a backup and migrate a fresh database first. Import legacy records only after mapping seller ownership, categories, and order line items. The old project did not ship a schema or enough historical order data to infer those mappings.
 
-# ⚙️ Installation
+## Environment variables
 
-## Clone Repository
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Backend and Vercel | PostgreSQL connection URI. Use a direct connection for migrations and a TLS-enabled pooled URI at runtime on Vercel. |
+| `JWT_SECRET` | Backend and Vercel | At least 32 UTF-8 bytes. Use a randomly generated value. Rotation invalidates existing sessions. |
+| `PORT` | Standalone backend | Optional. Defaults to `5000`. |
+| `HOST` | Standalone backend | Optional. Defaults to `127.0.0.1`. Set `0.0.0.0` behind a production reverse proxy. |
+| `CORS_ORIGINS` | Backend and Vercel | Comma-separated exact HTTPS origins for custom domains or a same-site split setup. No trailing slashes. Vercel system deployment hosts are allowed automatically when available. |
+| `VITE_API_BASE_URL` | Frontend build | Defaults to `/api`. Keep the relative URL for same-origin API routing. A direct separate API origin must be HTTPS and same-site with the frontend for the session cookie. |
+| `API_PROXY_TARGET` | Vite dev and preview | Defaults to `http://127.0.0.1:5000`. Override when Express listens elsewhere. |
+| `TEST_DATABASE_URL` | Integration tests only | Direct connection to a disposable test database. The suite creates and drops a uniquely named schema. |
 
-```bash
-git clone https://github.com/yourusername/smart-ecommerce.git
+Keep credentials in ignored local environment files or the hosting provider’s environment settings. The old `backend/.env` was tracked. Rotate any values from it that were ever used on a reachable service.
+
+## Build and test
+
+```sh
+npm run lint
+npm run build
+npm run preview
+npm test
 ```
 
----
+`npm run build` generates `dist/`. The preview server expects a running API. Export `TEST_DATABASE_URL` before running `npm test` to execute the PostgreSQL-backed API suite. The suite reports a skip without that variable.
 
-## Frontend
+## Deploy on Vercel
 
-```bash
-npm install
-npm run dev
-```
+1. Provision PostgreSQL with [Neon](https://neon.com/docs/connect/connect-from-any-app) or a compatible provider. Apply `npm run migrate` using the direct TLS connection URI. Use a separate database or branch for preview environments.
+2. Set the Vercel project’s Root Directory to `Project/project_Major/smart-ecommerce` if importing the current enclosing monorepo. Use `smart-ecommerce` or the repository root when importing a narrower repository. Select the Vite preset and Node.js 24. The checked-in Vercel config installs both packages and supplies the SPA and API rewrites.
+3. Set `DATABASE_URL` to the provider’s pooled TLS URI and `JWT_SECRET` to a generated secret. Add the exact HTTPS frontend origin to `CORS_ORIGINS` for a custom domain. Leave `VITE_API_BASE_URL` unset for the combined deployment.
+4. Deploy through Vercel when authorized. Check `/api/health`, directly open a route such as `/products`, then test login and a cash-on-delivery checkout with a test account and product.
 
----
+Vercel serves the Vite build and routes `/api` to the Express export in `api/index.js`. The standalone Node listener is used locally or on a persistent backend host. For a separate backend, run `npm start` with `NODE_ENV=production` behind HTTPS, and configure your frontend host to send `/api/*` to Express on the same public origin before applying its SPA fallback.
 
-## Backend
+For maintenance, periodically delete expired rows from `sessions` and `auth_attempts` using `expires_at <= now()`. The rows are checked for expiry at request time.
 
-```bash
-cd backend
-npm install
-npm run dev
-```
-
----
-
-## PostgreSQL
-
-Create a PostgreSQL database:
-
-```
-smart_ecommerce
-```
-
-Configure your `.env` file:
-
-```env
-PORT=5000
-
-DATABASE_URL=postgres://username:password@localhost:5432/smart_ecommerce
-
-JWT_SECRET=your_secret_key
-```
-
----
-
-# 🚀 Future Improvements
-
-- Payment Gateway Integration
-- Image Upload
-- Email Notifications
-- Admin Dashboard
-- Product Reviews
-- Product Ratings
-- AI Product Recommendation
-- Inventory Analytics
-
----
-
-# 👨‍💻 Developer
-
-**Aditya Tiwari**
-
-B.Tech Computer Science Engineering
-
-### Connect with Me
-
-- GitHub: https://github.com/AdityaaaTiwari
-- LinkedIn: https://www.linkedin.com/in/aditya-tiwari-a99739342/
-- Email: aditiwari289.email@example.com
-
----
-
-# ⭐ If you like this project
-
-Give this repository a ⭐ on GitHub.
-
----
+- [Vite and SPA routing on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+- [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
+- [PostgreSQL connection pooling on Vercel](https://vercel.com/kb/guide/connection-pooling-with-functions)

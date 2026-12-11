@@ -1,18 +1,14 @@
-const Contact = () => {
+export default function Contact() {
   return (
-    <section className="max-w-4xl mx-auto px-6 py-16">
-      <div className="bg-white rounded-2xl shadow-lg p-8">
-        <h1 className="text-3xl font-bold mb-6">Contact</h1>
-        <div className="space-y-3 text-gray-700">
-          <p><span className="font-semibold">Project Name:</span> Smart Multi Vendor Marketplace</p>
-          <p><span className="font-semibold">Developer Name:</span> Aditya Tiwari</p>
-          <p><span className="font-semibold">Email:</span> aditya@example.com</p>
-          <p><span className="font-semibold">GitHub:</span> github.com/aditya</p>
-          <p><span className="font-semibold">LinkedIn:</span> linkedin.com/in/aditya</p>
+    <section className="mx-auto max-w-4xl px-6 py-16">
+      <div className="rounded-2xl bg-white p-8 shadow-lg">
+        <h1 className="mb-6 text-3xl font-bold">Contact</h1>
+        <p className="mb-5 text-slate-700">Bazaar is a Smart Multi-Vendor Marketplace project by Aditya Tiwari.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold text-blue-700">
+          <a href="https://github.com/AdityaaaTiwari">GitHub</a>
+          <a href="https://www.linkedin.com/in/aditya-tiwari-a99739342/">LinkedIn</a>
         </div>
       </div>
     </section>
   );
-};
-
-export default Contact;
+}

@@ -1,37 +1,45 @@
-import { useDispatch } from "react-redux";
-import { useParams, Link } from "react-router-dom";
-import products from "../../data/products";
+import { useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useParams } from "react-router-dom";
 import { addToCart } from "../../redux/features/cart/cartSlice";
-import { addToWishlist } from "../../redux/features/whislist/whislistSlice";
+import ProductImage from "../../components/products/ProductImage";
+import WishlistButton from "../../components/products/WishlistButton";
+import { getProduct } from "../../services/productService";
+import useRequest from "../../services/useRequest";
+import { money } from "../../services/format";
 
-const ProductDetails = () => {
+export default function ProductDetails() {
   const dispatch = useDispatch();
   const { id } = useParams();
-  const product = products.find((item) => item.id === Number(id));
+  const quantity = useSelector((state) => state.cart.cartItems.find((item) => String(item.id) === id)?.quantity ?? 0);
+  const cartFull = useSelector((state) => state.cart.cartItems.length >= 50);
+  const load = useCallback((signal) => getProduct(id, signal), [id]);
+  const { data: product, loading, error } = useRequest(load);
 
-  if (!product) {
-    return <div className="max-w-7xl mx-auto px-6 py-16">Product not found.</div>;
-  }
+  if (!product) return <div className="mx-auto max-w-7xl px-6 py-16">
+    {loading ? <p role="status">Loading product…</p> : <p role="alert" className="text-red-700">{error}</p>}
+    <Link to="/products" className="mt-4 inline-block text-blue-600">Back to Products</Link>
+  </div>;
 
   return (
-    <section className="max-w-7xl mx-auto px-6 py-16 grid lg:grid-cols-2 gap-10">
-      <img src={product.image} alt={product.name} className="w-full rounded-2xl shadow-lg" />
+    <section className="mx-auto grid max-w-7xl gap-10 px-6 py-16 lg:grid-cols-2">
+      <ProductImage product={product} className="aspect-square w-full rounded-2xl object-cover shadow-lg" />
       <div>
-        <p className="text-blue-600 font-semibold">{product.category}</p>
-        <h1 className="text-4xl font-bold mt-3">{product.name}</h1>
-        <p className="text-gray-600 mt-4">{product.description || "Premium product with modern design and excellent performance."}</p>
-        <div className="flex items-center gap-4 mt-6">
-          <span className="text-3xl font-bold text-blue-600">₹{product.price.toLocaleString()}</span>
-          <span className="line-through text-gray-400">₹{product.oldPrice.toLocaleString()}</span>
+        <Link to={`/products?category=${product.category_id}`} className="font-semibold text-blue-600">{product.category}</Link>
+        <h1 className="mt-3 break-words text-4xl font-bold">{product.name}</h1>
+        {product.brand && <p className="mt-2 text-slate-600">{product.brand}</p>}
+        <p className="mt-4 whitespace-pre-wrap break-words text-gray-600">{product.description}</p>
+        <p className="mt-6 text-3xl font-bold text-blue-600">{money(product.price)}</p>
+        <p className="mt-2 text-gray-600">{product.stock ? `${product.stock} in stock` : "Out of stock"}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={!product.stock || quantity >= Math.min(product.stock, 100) || (cartFull && !quantity)}
+            onClick={() => dispatch(addToCart(product))} className="rounded-lg bg-blue-600 px-6 py-3 text-white disabled:opacity-50">
+            {quantity ? `Add to Cart (${quantity})` : "Add to Cart"}
+          </button>
+          <WishlistButton id={product.id} showLabel />
         </div>
-        <div className="flex gap-3 mt-8">
-          <button onClick={() => dispatch(addToCart(product))} className="bg-blue-600 text-white px-6 py-3 rounded-lg">Add to Cart</button>
-          <button onClick={() => dispatch(addToWishlist(product))} className="border px-6 py-3 rounded-lg">Add to Wishlist</button>
-        </div>
-        <Link to="/products" className="inline-block mt-6 text-blue-600 font-semibold">Back to Products</Link>
+        <Link to="/products" className="mt-6 inline-block font-semibold text-blue-600">Back to Products</Link>
       </div>
     </section>
   );
-};
-
-export default ProductDetails;
+}

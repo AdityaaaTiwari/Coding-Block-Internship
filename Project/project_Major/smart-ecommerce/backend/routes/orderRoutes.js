@@ -1,22 +1,12 @@
-import express from "express";
-import authMiddleware from "../middleware/authMiddleware.js";
-import {
-  getOrders,
-  getOrderById,
-  getOrdersByUserId,
-  createOrder,
-  updateOrderStatus,
-  deleteOrder,
-} from "../controllers/orderController.js";
+import { Router } from "express";
+import authenticate, { allowRoles } from "../middleware/authMiddleware.js";
+import { createOrder, getOrderById, getOrders, quoteOrder, updateOrderItem } from "../controllers/orderController.js";
 
-const router = express.Router();
-
-router.get("/", authMiddleware, getOrders);
-router.get("/user/:userId", authMiddleware, getOrdersByUserId);
-router.get("/:id", authMiddleware, getOrderById);
-
-router.post("/", authMiddleware, createOrder);
-router.put("/:id", authMiddleware, updateOrderStatus);
-router.delete("/:id", authMiddleware, deleteOrder);
-
+const router = Router();
+router.use(authenticate);
+router.get("/", getOrders);
+router.get("/:id", getOrderById);
+router.post("/quote", quoteOrder);
+router.post("/", createOrder);
+router.patch("/:id/items/:itemId", allowRoles("seller", "admin"), updateOrderItem);
 export default router;

@@ -1,103 +1,48 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { useNavigate, Link } from "react-router-dom";
-import { registerUser } from "../../redux/features/auth/authSlice";
+import { useLocation, useNavigate, Link } from "react-router-dom";
+import { register } from "../../services/authService";
+import { errorMessage } from "../../services/api";
 
-const Register = () => {
-  const dispatch = useDispatch();
+export default function Register() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
-
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (form.password !== form.confirmPassword) {
-      alert("Passwords do not match");
+  async function submit(event) {
+    event.preventDefault();
+    const { name, email, password, confirmPassword } = Object.fromEntries(new FormData(event.currentTarget));
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
       return;
     }
-
-    const result = await dispatch(registerUser(form));
-
-    if (registerUser.fulfilled.match(result)) {
-      navigate("/login");
-    } else {
-      alert(result.payload || "Registration failed");
+    setError("");
+    setPending(true);
+    try {
+      await register({ name, email, password });
+      navigate("/login", { replace: true, state: { from: state?.from, registered: true } });
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setPending(false);
     }
-  };
+  }
 
-  return (
-    <section className="mx-auto max-w-md px-6 py-20">
-      <div className="rounded-[24px] bg-white p-8 shadow-lg">
-        <h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="name"
-            placeholder="Full Name"
-            value={form.name}
-            onChange={handleChange}
-            required
-            className="w-full rounded-[10px] border border-slate-300 p-3 outline-none focus:border-blue-500"
-          />
-
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={handleChange}
-            required
-            className="w-full rounded-[10px] border border-slate-300 p-3 outline-none focus:border-blue-500"
-          />
-
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={form.password}
-            onChange={handleChange}
-            required
-            className="w-full rounded-[10px] border border-slate-300 p-3 outline-none focus:border-blue-500"
-          />
-
-          <input
-            type="password"
-            name="confirmPassword"
-            placeholder="Confirm Password"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            required
-            className="w-full rounded-[10px] border border-slate-300 p-3 outline-none focus:border-blue-500"
-          />
-
-          <button type="submit" className="w-full rounded-[10px] bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700">
-            Register
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-blue-600">
-            Login
-          </Link>
-        </p>
-      </div>
-    </section>
-  );
-};
-
-export default Register;
+  return <section className="mx-auto max-w-md px-6 py-20">
+    <div className="rounded-[24px] bg-white p-8 shadow-lg">
+      <h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">Full name<input name="name" autoComplete="name" maxLength={100} required className="w-full rounded-lg border p-3" /></label>
+        <label className="block">Email<input type="email" name="email" autoComplete="email" maxLength={254} required className="w-full rounded-lg border p-3" /></label>
+        <label className="block">Password<input type="password" name="password" autoComplete="new-password" minLength={10} required className="w-full rounded-lg border p-3" /></label>
+        <p className="text-sm text-slate-600">Use at least 10 characters.</p>
+        <label className="block">Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" minLength={10} required className="w-full rounded-lg border p-3" /></label>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button type="submit" disabled={pending} className="w-full rounded-lg bg-blue-600 py-3 text-white hover:bg-blue-700 disabled:opacity-50">
+          {pending ? "Creating account…" : "Register"}
+        </button>
+      </form>
+      <p className="mt-6 text-center">Already have an account? <Link to="/login" state={{ from: state?.from }} className="font-semibold text-blue-600">Login</Link></p>
+    </div>
+  </section>;
+}

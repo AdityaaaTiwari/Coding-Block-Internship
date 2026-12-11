@@ -1,119 +1,60 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { addProduct } from "../../redux/features/product/productSlice";
+import { createProduct, updateProduct } from "../../services/productService";
+import { errorMessage } from "../../services/api";
 
-const ProductForm = () => {
-  const dispatch = useDispatch();
+const fields = [
+  { name: "name", label: "Product name", required: true, maxLength: 150 },
+  { name: "brand", label: "Brand", maxLength: 100 },
+  { name: "price", label: "Price in INR", required: true, type: "number", min: "0.01", max: "99999999.99", step: "0.01" },
+  { name: "stock", label: "Units in stock", required: true, type: "number", min: 0, max: 1000000 },
+  { name: "image", label: "HTTPS image URL", type: "url", maxLength: 2048 },
+];
 
-  const [product, setProduct] = useState({
-    name: "",
-    category: "",
-    price: "",
-    stock: "",
-    brand: "",
-  });
+export default function ProductForm({ categories, product, onSaved, onCancel }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    setPending(true);
+    setError("");
+    try {
+      if (product) await updateProduct(product.id, { ...data, version: product.version });
+      else await createProduct(data);
+      form.reset();
+      onSaved();
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+    } finally {
+      setPending(false);
+    }
+  }
 
-  const handleChange = (e) => {
-    setProduct({
-      ...product,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    dispatch(
-      addProduct({
-        id: Date.now(),
-        ...product,
-        price: Number(product.price),
-        stock: Number(product.stock),
-        image: "https://placehold.co/300x300",
-        rating: 4.5,
-        description: "New Product",
-        features: [],
-      })
-    );
-
-    setProduct({
-      name: "",
-      category: "",
-      price: "",
-      stock: "",
-      brand: "",
-    });
-  };
-
-  return (
-    <div className="bg-white rounded-2xl shadow-lg p-6 mt-10">
-      <h2 className="text-2xl font-bold mb-6">
-        Add New Product
-      </h2>
-
-      <form
-        onSubmit={handleSubmit}
-        className="grid md:grid-cols-2 gap-5"
-      >
-        <input
-          type="text"
-          name="name"
-          placeholder="Product Name"
-          value={product.name}
-          onChange={handleChange}
-          required
-          className="border rounded-lg p-3"
-        />
-
-        <input
-          type="text"
-          name="brand"
-          placeholder="Brand"
-          value={product.brand}
-          onChange={handleChange}
-          required
-          className="border rounded-lg p-3"
-        />
-
-        <input
-          type="text"
-          name="category"
-          placeholder="Category"
-          value={product.category}
-          onChange={handleChange}
-          required
-          className="border rounded-lg p-3"
-        />
-
-        <input
-          type="number"
-          name="price"
-          placeholder="Price"
-          value={product.price}
-          onChange={handleChange}
-          required
-          className="border rounded-lg p-3"
-        />
-
-        <input
-          type="number"
-          name="stock"
-          placeholder="Stock"
-          value={product.stock}
-          onChange={handleChange}
-          required
-          className="border rounded-lg p-3"
-        />
-
-        <button
-          type="submit"
-          className="bg-blue-600 text-white rounded-lg p-3 hover:bg-blue-700 md:col-span-2"
-        >
-          Add Product
-        </button>
-      </form>
-    </div>
-  );
-};
-
-export default ProductForm;
+  return <div className="rounded-2xl bg-white p-6 shadow-lg">
+    <h2 className="mb-6 text-2xl font-bold">{product ? "Edit product" : "Add new product"}</h2>
+    <form onSubmit={submit}>
+      <fieldset disabled={pending} className="grid gap-5 md:grid-cols-2">
+        {fields.map(({ label, name, ...props }) => <label className="block min-w-0" key={name}>{label}
+          <input name={name} {...props} defaultValue={product?.[name] ?? ""} className="mt-1 w-full rounded-lg border p-3" />
+        </label>)}
+        <label className="block">Category
+          <select name="category_id" required defaultValue={product?.category_id ?? ""} className="mt-1 w-full rounded-lg border p-3">
+            <option value="">Choose a category</option>
+            {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label className="block md:col-span-2">Description
+          <textarea name="description" rows={3} maxLength={5000} defaultValue={product?.description || ""} className="mt-1 w-full rounded-lg border p-3" />
+        </label>
+        {error && <p role="alert" className="text-red-700 md:col-span-2">{error}</p>}
+        <div className="flex flex-wrap gap-4 md:col-span-2">
+          <button type="submit" disabled={!categories.length} className="rounded-lg bg-blue-600 px-5 py-3 text-white hover:bg-blue-700 disabled:opacity-50">
+            {pending ? "Saving…" : product ? "Save changes" : "Add product"}
+          </button>
+          {product && <button type="button" onClick={onCancel} className="rounded-lg border px-5 py-3">Cancel edit</button>}
+        </div>
+      </fieldset>
+    </form>
+  </div>;
+}

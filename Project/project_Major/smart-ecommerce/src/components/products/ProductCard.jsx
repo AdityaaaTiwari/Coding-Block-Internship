@@ -1,67 +1,33 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
-import { FaHeart, FaShoppingCart, FaStar } from "react-icons/fa";
+import { FaShoppingCart } from "react-icons/fa";
 import { addToCart } from "../../redux/features/cart/cartSlice";
-import { addToWishlist, removeFromWishlist } from "../../redux/features/whislist/whislistSlice";
+import { money } from "../../services/format";
+import ProductImage from "./ProductImage";
+import WishlistButton from "./WishlistButton";
 
-const ProductCard = ({ product }) => {
+export default function ProductCard({ product }) {
   const dispatch = useDispatch();
-  const wishlistItems = useSelector((state) => state.wishlist.wishlistItems);
-  const isWishlisted = wishlistItems.some((item) => item.id === product.id);
-
-  const handleAddToCart = () => {
-    dispatch(addToCart(product));
-  };
-
-  const handleWishlistToggle = () => {
-    if (isWishlisted) {
-      dispatch(removeFromWishlist(product.id));
-    } else {
-      dispatch(addToWishlist(product));
-    }
-  };
-
+  const quantity = useSelector((state) => state.cart.cartItems.find((item) => item.id === product.id)?.quantity ?? 0);
+  const cartFull = useSelector((state) => state.cart.cartItems.length >= 50);
   return (
-    <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
-      <img src={product.image} alt={product.name} className="h-56 w-full object-cover" />
-
+    <article className="overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+      <Link to={`/product/${product.id}`} aria-label={`View ${product.name}`}><ProductImage product={product} className="h-56 w-full object-cover" /></Link>
       <div className="p-5">
         <span className="text-sm font-semibold uppercase tracking-wide text-blue-600">{product.category}</span>
-        <h3 className="mt-2 text-xl font-semibold text-slate-900">{product.name}</h3>
-
-        <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
-          <FaStar className="text-yellow-500" />
-          <span>{product.rating}</span>
-        </div>
-
-        <div className="mt-4 flex items-center gap-3">
-          <span className="text-2xl font-bold text-blue-600">₹{product.price.toLocaleString()}</span>
-          <span className="text-sm text-gray-400 line-through">₹{product.oldPrice.toLocaleString()}</span>
-        </div>
-
+        <h3 className="mt-2 break-words text-xl font-semibold text-slate-900">{product.name}</h3>
+        <p className="mt-3 text-sm text-slate-600">{product.stock ? `${product.stock} in stock` : "Out of stock"}</p>
+        <p className="mt-4 text-2xl font-bold text-blue-600">{money(product.price)}</p>
         <div className="mt-5 flex gap-3">
-          <button
-            onClick={handleAddToCart}
-            className="flex flex-1 items-center justify-center gap-2 rounded-[10px] bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
-          >
-            <FaShoppingCart />
-            Add to Cart
+          <button type="button" disabled={!product.stock || quantity >= Math.min(100, product.stock) || (cartFull && !quantity)}
+            onClick={() => dispatch(addToCart(product))}
+            className="flex flex-1 items-center justify-center gap-2 rounded-[10px] bg-blue-600 px-2 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+            <FaShoppingCart />{quantity ? `Add to Cart (${quantity})` : "Add to Cart"}
           </button>
-
-          <button
-            onClick={handleWishlistToggle}
-            className={`rounded-[10px] border p-3 transition ${isWishlisted ? "border-red-200 bg-red-50 text-red-500" : "border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-500"}`}
-          >
-            <FaHeart />
-          </button>
+          <WishlistButton id={product.id} />
         </div>
-
-        <Link to={`/product/${product.id}`} className="mt-4 block text-sm font-semibold text-blue-600 hover:text-blue-700">
-          View Details
-        </Link>
+        <Link to={`/product/${product.id}`} className="mt-4 block text-sm font-semibold text-blue-600 hover:text-blue-700">View Details</Link>
       </div>
-    </div>
+    </article>
   );
-};
-
-export default ProductCard;
+}

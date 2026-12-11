@@ -1,10 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  FaFacebook,
-  FaInstagram,
-  FaLinkedin,
-  FaGithub,
-} from "react-icons/fa";
+import { FaLinkedin, FaGithub } from "react-icons/fa";
 
 const Footer = () => {
   return (
@@ -29,22 +24,15 @@ const Footer = () => {
         </div>
 
         <div>
-          <h3 className="mb-5 text-xl font-semibold">Categories</h3>
-          <ul className="space-y-3 text-gray-400">
-            <li>Electronics</li>
-            <li>Fashion</li>
-            <li>Home & Living</li>
-            <li>Sports</li>
-          </ul>
+          <h3 className="mb-5 text-xl font-semibold">Shop</h3>
+          <Link to="/products" className="text-gray-400 hover:text-blue-400">Browse categories</Link>
         </div>
 
         <div>
           <h3 className="mb-5 text-xl font-semibold">Connect</h3>
           <div className="flex gap-5 text-2xl">
-            <FaFacebook className="cursor-pointer transition hover:text-blue-400" />
-            <FaInstagram className="cursor-pointer transition hover:text-pink-500" />
-            <FaLinkedin className="cursor-pointer transition hover:text-blue-500" />
-            <FaGithub className="cursor-pointer transition hover:text-gray-300" />
+            <a href="https://www.linkedin.com/in/aditya-tiwari-a99739342/" aria-label="LinkedIn"><FaLinkedin className="hover:text-blue-400" /></a>
+            <a href="https://github.com/AdityaaaTiwari" aria-label="GitHub"><FaGithub className="hover:text-blue-400" /></a>
           </div>
         </div>
       </div>

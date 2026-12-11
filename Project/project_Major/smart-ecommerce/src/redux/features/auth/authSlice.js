@@ -1,89 +1,49 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { login as loginService, register as registerService } from "../../../services/authService.js";
+import { logout, profile, saveProfile } from "../../../services/authService.js";
+import { errorMessage } from "../../../services/api.js";
 
-const initialState = {
-  user: null,
-  isAuthenticated: false,
-  loading: false,
-  error: null,
-};
-
-export const loginUser = createAsyncThunk(
-  "auth/loginUser",
-  async (credentials, { rejectWithValue }) => {
+function authAction(name, service) {
+  return createAsyncThunk(`auth/${name}`, async (input, { rejectWithValue, signal }) => {
     try {
-      const data = await loginService(credentials);
-
-      if (data?.token) {
-        localStorage.setItem("token", data.token);
-      }
-
-      return data;
+      return await service(input, signal);
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
+      return rejectWithValue(errorMessage(error));
     }
-  }
-);
+  });
+}
 
-export const registerUser = createAsyncThunk(
-  "auth/registerUser",
-  async (userData, { rejectWithValue }) => {
-    try {
-      return await registerService(userData);
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || error.message);
-    }
+export const restoreSession = authAction("restore", (_input, signal) => profile(signal));
+export const updateProfile = authAction("updateProfile", saveProfile);
+export const logoutUser = authAction("logout", async () => {
+  try {
+    await logout();
+  } catch (error) {
+    if (error.response?.status !== 401) throw error;
   }
-);
+});
 
 const authSlice = createSlice({
   name: "auth",
-  initialState,
+  initialState: { user: null, ready: false },
   reducers: {
-    login: (state, action) => {
-      state.user = action.payload;
-      state.isAuthenticated = true;
-      state.error = null;
-    },
-
-    logout: (state) => {
-      state.user = null;
-      state.isAuthenticated = false;
-      state.error = null;
-      localStorage.removeItem("token");
-    },
+    signedIn: (_state, { payload }) => ({ user: payload, ready: true }),
   },
   extraReducers: (builder) => {
-    builder
-      .addCase(loginUser.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.loading = false;
-        state.user = action.payload.user || action.payload;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || action.error.message;
-      })
-      .addCase(registerUser.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(registerUser.fulfilled, (state) => {
-        state.loading = false;
-        state.error = null;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || action.error.message;
-      });
+    builder.addCase(restoreSession.rejected, (state, action) => {
+      if (!action.meta.aborted) state.ready = true;
+    });
+    builder.addCase(restoreSession.fulfilled, (state, { payload }) => {
+      if (!state.ready) {
+        state.ready = true;
+        state.user = payload;
+      }
+    });
+    builder.addCase(updateProfile.fulfilled, (state, { payload }) => {
+      if (state.user?.id === payload.id) state.user = payload;
+    });
+    builder.addCase(logoutUser.fulfilled, (state) => { state.user = null; });
   },
 });
 
-export const { login, logout } = authSlice.actions;
-
+export const { signedIn } = authSlice.actions;
 export default authSlice.reducer;
