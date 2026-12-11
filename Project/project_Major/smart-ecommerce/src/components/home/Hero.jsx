@@ -15,7 +15,7 @@ const Hero = () => {
           </h1>
 
           <p className="mt-6 text-lg leading-8 text-gray-600 max-w-xl">
-            Discover products from independent sellers and manage your shopping in one place.
+            Browse products from independent sellers, save favorites to your wishlist, and pay cash on delivery.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row gap-4">
