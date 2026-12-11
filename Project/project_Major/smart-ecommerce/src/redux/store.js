@@ -1,17 +1,13 @@
 import { configureStore } from "@reduxjs/toolkit";
+import cart, { persistCart } from "./features/cart/cartSlice";
+import wishlist from "./features/whislist/whislistSlice";
+import auth from "./features/auth/authSlice";
 
-import productReducer from "./features/product/productSlice";
-import cartReducer from "./features/cart/cartSlice";
-import wishlistReducer from "./features/whislist/whislistSlice";
-import authReducer from "./features/auth/authSlice";
-import orderReducer from "./features/order/orderSlice";
-
-export const store = configureStore({
-  reducer: {
-    products: productReducer,
-    cart: cartReducer,
-    wishlist: wishlistReducer,
-    auth: authReducer,
-    orders: orderReducer,
-  },
+export const store = configureStore({ reducer: { cart, wishlist, auth } });
+let saved = store.getState().cart.cartItems;
+store.subscribe(() => {
+  const items = store.getState().cart.cartItems;
+  if (items === saved) return;
+  saved = items;
+  persistCart(items);
 });

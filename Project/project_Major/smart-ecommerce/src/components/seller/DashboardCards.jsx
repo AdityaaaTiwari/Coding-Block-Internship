@@ -1,22 +1,10 @@
-const DashboardCards = ({ products = [], orders = [] }) => {
-  const revenue = products.reduce((sum, product) => sum + Number(product.price || 0) * 10, 0);
+import { money } from "../../services/format";
 
-  return (
-    <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-      <div className="rounded-[16px] bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-gray-500">Products</h3>
-        <p className="mt-2 text-2xl font-bold">{products.length}</p>
-      </div>
-      <div className="rounded-[16px] bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-gray-500">Orders</h3>
-        <p className="mt-2 text-2xl font-bold">{orders.length}</p>
-      </div>
-      <div className="rounded-[16px] bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-gray-500">Revenue</h3>
-        <p className="mt-2 text-2xl font-bold">₹{revenue.toLocaleString()}</p>
-      </div>
-    </div>
-  );
-};
-
-export default DashboardCards;
+export default function DashboardCards({ stats }) {
+  return <div className="mb-8 grid gap-4 sm:grid-cols-3">
+    {[["Active products", stats.products], ["Orders to fulfill", stats.open_orders], ["Delivered item value", money(stats.delivered_value)]].map(([label, value]) =>
+      <div className="rounded-2xl bg-white p-4 shadow-sm" key={label}>
+        <h2 className="text-sm font-semibold text-gray-500">{label}</h2><p className="mt-2 text-2xl font-bold">{value}</p>
+      </div>)}
+  </div>;
+}

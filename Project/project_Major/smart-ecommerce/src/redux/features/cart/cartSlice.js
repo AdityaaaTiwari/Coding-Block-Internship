@@ -1,91 +1,57 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-const loadCartState = () => {
+const storageKey = "bazaar-cart-v1";
+function readCart() {
   try {
-    const stored = localStorage.getItem("cartItems");
-    return stored ? JSON.parse(stored) : [];
+    const items = JSON.parse(localStorage.getItem(storageKey));
+    return Array.isArray(items) ? items.filter((item) =>
+      Number.isInteger(item?.id) && item.id > 0 && Number.isInteger(item.quantity)
+        && item.quantity > 0 && item.quantity <= 100 && Number.isFinite(Number(item.price)),
+    ) : [];
   } catch {
     return [];
   }
-};
+}
 
-const initialState = {
-  cartItems: loadCartState(),
-};
+export function persistCart(items) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(items));
+  } catch {
+    // The cart remains usable when browser storage is disabled.
+  }
+}
 
 const cartSlice = createSlice({
   name: "cart",
-
-  initialState,
-
+  initialState: { cartItems: readCart() },
   reducers: {
-    addToCart: (state, action) => {
-      const existingItem = state.cartItems.find(
-        (item) => item.id === action.payload.id
-      );
-
-      if (existingItem) {
-        existingItem.quantity += 1;
-      } else {
-        state.cartItems.push({
-          ...action.payload,
-          quantity: 1,
-        });
+    addToCart: (state, { payload }) => {
+      const item = state.cartItems.find(({ id }) => id === payload.id);
+      if (payload.stock < 1) return;
+      if (!item && state.cartItems.length < 50) state.cartItems.push({ ...payload, quantity: 1 });
+      if (item) Object.assign(item, payload, { quantity: Math.min(item.quantity + 1, payload.stock, 100) });
+    },
+    increaseQuantity: (state, { payload }) => {
+      const item = state.cartItems.find(({ id }) => id === payload);
+      if (item && item.quantity < Math.min(100, item.stock)) item.quantity += 1;
+    },
+    decreaseQuantity: (state, { payload }) => {
+      const item = state.cartItems.find(({ id }) => id === payload);
+      if (item?.quantity > 1) item.quantity -= 1;
+      else state.cartItems = state.cartItems.filter(({ id }) => id !== payload);
+    },
+    removeFromCart: (state, { payload }) => {
+      state.cartItems = state.cartItems.filter(({ id }) => id !== payload);
+    },
+    removePurchased: (state, { payload }) => {
+      for (const item of state.cartItems) {
+        const purchased = payload.find(({ product_id }) => product_id === item.id);
+        if (purchased) item.quantity -= purchased.quantity;
       }
-
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-
-    increaseQuantity: (state, action) => {
-      const item = state.cartItems.find(
-        (item) => item.id === action.payload
-      );
-
-      if (item) {
-        item.quantity += 1;
-      }
-
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-
-    decreaseQuantity: (state, action) => {
-      const item = state.cartItems.find(
-        (item) => item.id === action.payload
-      );
-
-      if (item) {
-        if (item.quantity > 1) {
-          item.quantity -= 1;
-        } else {
-          state.cartItems = state.cartItems.filter(
-            (product) => product.id !== action.payload
-          );
-        }
-      }
-
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-
-    removeFromCart: (state, action) => {
-      state.cartItems = state.cartItems.filter(
-        (item) => item.id !== action.payload
-      );
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
-    },
-
-    clearCart: (state) => {
-      state.cartItems = [];
-      localStorage.setItem("cartItems", JSON.stringify(state.cartItems));
+      state.cartItems = state.cartItems.filter(({ quantity }) => quantity > 0);
     },
   },
 });
 
-export const {
-  addToCart,
-  increaseQuantity,
-  decreaseQuantity,
-  removeFromCart,
-  clearCart,
-} = cartSlice.actions;
-
+export const { addToCart, increaseQuantity, decreaseQuantity, removeFromCart, removePurchased } = cartSlice.actions;
 export default cartSlice.reducer;

@@ -6,7 +6,7 @@ const Hero = () => {
       <div className="max-w-7xl mx-auto px-6 py-20 lg:py-28 grid lg:grid-cols-2 gap-12 items-center">
         <div>
           <span className="inline-flex items-center rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
-            Smart AI Marketplace
+            Smart Marketplace
           </span>
 
           <h1 className="mt-6 text-4xl sm:text-5xl font-extrabold leading-tight text-slate-900">
@@ -15,7 +15,7 @@ const Hero = () => {
           </h1>
 
           <p className="mt-6 text-lg leading-8 text-gray-600 max-w-xl">
-            Discover curated products, enjoy AI-inspired recommendations, and manage your shopping journey with ease.
+            Discover products from independent sellers and manage your shopping in one place.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row gap-4">

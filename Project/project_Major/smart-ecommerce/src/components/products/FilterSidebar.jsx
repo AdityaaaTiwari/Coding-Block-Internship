@@ -1,37 +1,14 @@
-const FilterSidebar = () => {
-  return (
-    <aside className="bg-white rounded-xl shadow p-5">
-
-      <h2 className="text-xl font-bold mb-4">
-        Filters
-      </h2>
-
-      <div className="space-y-3">
-
-        <label className="block">
-          <input type="checkbox" />
-          <span className="ml-2">Electronics</span>
+export default function FilterSidebar({ categories, category, onChange }) {
+  return <aside className="h-fit rounded-xl bg-white p-5 shadow">
+    <h2 className="mb-4 text-xl font-bold">Filters</h2>
+    <fieldset className="flex flex-wrap gap-3 lg:flex-col">
+      <legend className="sr-only">Category</legend>
+      {[{ id: "", name: "All categories" }, ...categories].map(({ id, name }) => (
+        <label key={id} className="flex items-center gap-2">
+          <input type="radio" name="category" checked={category === String(id)} onChange={() => onChange(String(id))} />
+          {name}
         </label>
-
-        <label className="block">
-          <input type="checkbox" />
-          <span className="ml-2">Fashion</span>
-        </label>
-
-        <label className="block">
-          <input type="checkbox" />
-          <span className="ml-2">Sports</span>
-        </label>
-
-        <label className="block">
-          <input type="checkbox" />
-          <span className="ml-2">Books</span>
-        </label>
-
-      </div>
-
-    </aside>
-  );
-};
-
-export default FilterSidebar;
+      ))}
+    </fieldset>
+  </aside>;
+}
