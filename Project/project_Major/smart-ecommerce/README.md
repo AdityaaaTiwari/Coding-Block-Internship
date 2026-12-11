@@ -8,6 +8,10 @@ Bazaar is a multi-vendor marketplace built with React, Vite, Tailwind CSS, Redux
 - The cart stays in the current browser. Wishlists, inventory, and orders live in PostgreSQL.
 - Checkout uses cash on delivery. Shipping is ₹99 and is free on subtotals over ₹1,000. Newsletter signups are stored in PostgreSQL for export to a mailing service.
 
+## Live site
+
+[Bazaar Marketplace](https://bazaar-smart-ecommerce.vercel.app)
+
 ## Local setup
 
 Use Node.js 24, npm, and PostgreSQL. Run the commands from the `smart-ecommerce` directory.
@@ -68,15 +72,29 @@ npm test
 
 ## Deploy on Vercel
 
-1. Provision PostgreSQL with [Neon](https://neon.com/docs/connect/connect-from-any-app) or a compatible provider. Apply `npm run migrate` using the direct TLS connection URI. Use a separate database or branch for preview environments.
-2. Set the Vercel project’s Root Directory to `Project/project_Major/smart-ecommerce` if importing the current enclosing monorepo. Use `smart-ecommerce` or the repository root when importing a narrower repository. Select the Vite preset and Node.js 24. The checked-in Vercel config installs both packages and supplies the SPA and API rewrites.
-3. Set `DATABASE_URL` to the provider’s pooled TLS URI and `JWT_SECRET` to a generated secret. Add the exact HTTPS frontend origin to `CORS_ORIGINS` for a custom domain. Leave `VITE_API_BASE_URL` unset for the combined deployment.
-4. Deploy through Vercel when authorized. Check `/api/health`, directly open a route such as `/products`, then test login and a cash-on-delivery checkout with a test account and product.
+The separate [Bazaar Vercel project](https://vercel.com/adityatiwari-devv/bazaar-smart-ecommerce) is connected to [Coding-Block-Internship](https://github.com/AdityaaaTiwari/Coding-Block-Internship).
+
+| Setting | Value |
+| --- | --- |
+| Vercel project | `bazaar-smart-ecommerce` |
+| Production branch | `main` |
+| Root directory | `Project/project_Major/smart-ecommerce` |
+| Framework and runtime | Vite on Node.js 24 |
+
+### Automatic production deployment
+
+1. In Vercel, connect the GitHub repository to the separate Bazaar project. Set the root directory and runtime shown above. Under **Settings → Environments → Production**, set **Branch Tracking** to `main`.
+2. Provision PostgreSQL with [Neon](https://neon.com/docs/connect/connect-from-any-app) or a compatible provider. Apply `npm run migrate` with the direct TLS connection. Set `DATABASE_URL` to the pooled TLS connection and `JWT_SECRET` to a generated secret in Vercel’s Production environment. Use a separate database or branch for previews that need database access.
+3. Open a pull request into `main` and wait for the GitHub checks. A merge or push to `main` triggers a production deployment automatically. Vercel builds the Bazaar subdirectory using its checked-in `vercel.json`.
+4. In Vercel, confirm the production deployment is **Ready** and lists the expected GitHub commit. Then open the [live storefront](https://bazaar-smart-ecommerce.vercel.app) and check the [API readiness endpoint](https://bazaar-smart-ecommerce.vercel.app/api/health). For a checkout smoke test, use a test account and product.
+
+Leave `VITE_API_BASE_URL` unset for same-origin API routing. For a custom frontend domain, add its exact HTTPS origin to `CORS_ORIGINS`.
 
 Vercel serves the Vite build and routes `/api` to the Express export in `api/index.js`. The standalone Node listener is used locally or on a persistent backend host. For a separate backend, run `npm start` with `NODE_ENV=production` behind HTTPS, and configure your frontend host to send `/api/*` to Express on the same public origin before applying its SPA fallback.
 
 For maintenance, periodically delete expired rows from `sessions` and `auth_attempts` using `expires_at <= now()`. The rows are checked for expiry at request time.
 
+- [GitHub deployments and production branches](https://vercel.com/docs/git)
 - [Vite and SPA routing on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 - [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
 - [PostgreSQL connection pooling on Vercel](https://vercel.com/kb/guide/connection-pooling-with-functions)
